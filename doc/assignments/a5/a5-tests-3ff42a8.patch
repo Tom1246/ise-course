@@ -1,0 +1,50 @@
+From 3ff42a8bb47a9b959f2ca422d9fdb2b08c464ff6 Mon Sep 17 00:00:00 2001
+From: Tom1246 <98218605+Tom1246@users.noreply.github.com>
+Date: Sun, 15 Nov 2026 20:41:48 +0800
+Subject: [PATCH] A5 bounded improvement: the two tests the mutation study
+ showed were missing
+
+M2 survived because nothing tested corrupt limits (NaN, Infinity, negative).
+M10 survived because nothing asserted the caveat names the missing capture time.
+Code unchanged on purpose: the behaviour was already right, the evidence for it was not.
+---
+ tests/priority.test.ts | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+
+diff --git a/tests/priority.test.ts b/tests/priority.test.ts
+index 41afac1..7aa548d 100644
+--- a/tests/priority.test.ts
++++ b/tests/priority.test.ts
+@@ -219,3 +219,29 @@ void test('repeated calls on the same input give identical results and do not mu
+   }
+   assert.equal(JSON.stringify(plan), snapshot, 'rankPlan must not mutate its input');
+ });
++
++// --- A5: the two gaps the mutation study found (M2 and M10) ---
++
++test('A5/M2 — corrupt limits are unknown, not "known"', () => {
++  // Without this, deleting the Number.isFinite guard (mutant M2) goes unnoticed.
++  const course = { code: 'M2-1', name: 'corrupt limit', credit: 2 };
++  const dates = { enrolmentAsOf: '2026-09-05', selected: 10 };
++  for (const capacity of [NaN, Infinity, -Infinity, -5]) {
++    const cap = capacityFromRow({ ...course, capacity, ...dates });
++    assert.equal(cap.kind, 'unknown', `capacity ${capacity} must be unknown`);
++    assert.equal(placesLeft(cap), null, `capacity ${capacity} must not produce a figure`);
++  }
++});
++
++test('A5/M10 — the caveat says which piece is missing', () => {
++  // Without this, changing the caveat text (mutant M10) goes unnoticed: a plan with capacity but
++  // no capture date must explain that the *capture time* is what is missing.
++  const rows = [{ code: 'M10-1', name: 'dated capacity, undated enrolment', credit: 2,
++                  capacity: 60, selected: 12 }];
++  const plan = planCoursesFromRows(rows);
++  const result = rankPlan(plan);
++  assert.equal(result.order[0].placesLeft, null);
++
++  const joined = result.caveats.join(' ');
++  assert.ok(joined.includes('采集时间'), 'the caveat must name the missing capture time, got: ' + joined);
++});
+-- 
+2.50.1 (Apple Git-155)
+

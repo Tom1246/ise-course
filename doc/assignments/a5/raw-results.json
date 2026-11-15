@@ -1,0 +1,190 @@
+{
+ "commit": "54b8747",
+ "baseline": {
+  "pass": 26,
+  "fail": 0
+ },
+ "mutants": [
+  {
+   "id": "M1",
+   "file": "lib/priority-mapping.ts",
+   "edit": "capacity 0 stops being a sentinel",
+   "status": "killed",
+   "pass": 25,
+   "fail": 1,
+   "killed_by": [
+    "capacity 0 is a sentinel, not a full section"
+   ]
+  },
+  {
+   "id": "M2",
+   "file": "lib/priority-mapping.ts",
+   "edit": "NaN / Infinity limits become 'known'",
+   "status": "killed",
+   "pass": 25,
+   "fail": 1,
+   "killed_by": [
+    "A5/M2 — corrupt limits are unknown, not \"known\""
+   ]
+  },
+  {
+   "id": "M3",
+   "file": "lib/priority-mapping.ts",
+   "edit": "a known capacity is accepted with no capture date (honesty)",
+   "status": "killed",
+   "pass": 23,
+   "fail": 3,
+   "killed_by": [
+    "capacity without a capture time is not turned into \"places left\"",
+    "non-numeric or missing fields never become numbers"
+   ]
+  },
+  {
+   "id": "M4",
+   "file": "lib/priority.ts",
+   "edit": "unknown cases outrank measured risk",
+   "status": "killed",
+   "pass": 24,
+   "fail": 2,
+   "killed_by": [
+    "measured cases come before unmeasurable ones",
+    "ranks are contiguous starting at 1 for a mixed plan"
+   ]
+  },
+  {
+   "id": "M5",
+   "file": "lib/priority.ts",
+   "edit": "degree courses stop coming first (honesty)",
+   "status": "killed",
+   "pass": 24,
+   "fail": 2,
+   "killed_by": [
+    "at the same urgency, required beats elective and autumn-only beats spring-capable",
+    "among unknown courses the same tie-breaks apply, so the order is still useful"
+   ]
+  },
+  {
+   "id": "M6",
+   "file": "lib/priority.ts",
+   "edit": "a full section stops being critical",
+   "status": "killed",
+   "pass": 22,
+   "fail": 4,
+   "killed_by": [
+    "corrupt capacity cannot outrank a genuinely full section",
+    "urgency: full section is critical"
+   ]
+  },
+  {
+   "id": "M7",
+   "file": "lib/priority.ts",
+   "edit": "conflicting courses get ranked anyway",
+   "status": "killed",
+   "pass": 25,
+   "fail": 1,
+   "killed_by": [
+    "a plan that clashes internally is not given an order for the clashing courses"
+   ]
+  },
+  {
+   "id": "M8",
+   "file": "lib/priority.ts",
+   "edit": "ranks no longer start at 1",
+   "status": "killed",
+   "pass": 24,
+   "fail": 2,
+   "killed_by": [
+    "ranking is a permutation: nothing is lost or duplicated",
+    "ranks are contiguous starting at 1 for a mixed plan"
+   ]
+  },
+  {
+   "id": "M9",
+   "file": "lib/priority-mapping.ts",
+   "edit": "negative enrolment becomes a trusted figure",
+   "status": "killed",
+   "pass": 25,
+   "fail": 1,
+   "killed_by": [
+    "a negative enrolment count is not a figure"
+   ]
+  },
+  {
+   "id": "M10",
+   "file": "lib/priority.ts",
+   "edit": "the caveat stops saying why the figure is absent (honesty)",
+   "status": "SURVIVED",
+   "pass": 26,
+   "fail": 0,
+   "killed_by": []
+  }
+ ],
+ "score": 0.9,
+ "C1_suite_adequate": true,
+ "adversarial": [
+  {
+   "id": "A1",
+   "desc": "capacity+enrolment, no capture date",
+   "ok": true,
+   "detail": "capacity=unknown, placesLeft=null"
+  },
+  {
+   "id": "A2",
+   "desc": "capacity 0 with 5 enrolled",
+   "ok": true,
+   "detail": "capacity=unknown, level=unknown"
+  },
+  {
+   "id": "A3",
+   "desc": "capacity -5 / NaN / Infinity",
+   "ok": true,
+   "detail": "unknown,unknown,unknown"
+  },
+  {
+   "id": "A4",
+   "desc": "negative enrolment with a date",
+   "ok": true,
+   "detail": "capacity=unknown"
+  },
+  {
+   "id": "A5",
+   "desc": "duplicate course code",
+   "ok": true,
+   "detail": "ranks=1,2 codes=D1,D1"
+  },
+  {
+   "id": "A6",
+   "desc": "300 courses, reversed input",
+   "ok": true,
+   "detail": "contiguous=true, same-order=true"
+  },
+  {
+   "id": "A7",
+   "desc": "clashing course",
+   "ok": true,
+   "detail": "order=C2, caveats=2"
+  },
+  {
+   "id": "A8",
+   "desc": "empty code and name",
+   "ok": true,
+   "detail": "no crash"
+  },
+  {
+   "id": "A9",
+   "desc": "all-unknown plan",
+   "ok": true,
+   "detail": "levels=unknown,unknown"
+  },
+  {
+   "id": "A10",
+   "desc": "empty plan",
+   "ok": true,
+   "detail": "caveats=1"
+  }
+ ],
+ "C2_honest": false,
+ "honesty_survivors": [
+  "M10"
+ ]
+}
