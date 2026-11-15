@@ -22,6 +22,7 @@ evidence behind a result as much as the result itself:
 | **A2** | Domain Model and Testable Specification | 2026-10-12 | artifacts built — platform submission opens 2026-10-05 | [`doc/assignments/a2/`](doc/assignments/a2/) — glossary, diagrams, data dictionary, invariants + check, decision table, data governance, walkthrough, notebook | `a2-v1` |
 | **A3** | Repository Investigation and Reproducible Build | 2026-10-26 | artifacts built — platform submission opens 2026-10-19 | [`doc/assignments/a3/`](doc/assignments/a3/) — reproduction guide, architecture + call-path map, end-to-end run with a control, risk register, ADR, raw execution logs | `a3-v1` |
 | **A4** | End-to-End Vertical Slice and Automated Verification | 2026-11-09 | artifacts built — platform submission opens 2026-11-02 | [`doc/assignments/a4/`](doc/assignments/a4/) — task contract, slice patch, edge cases, peer review + response, rollback (tested), usability tasks, raw logs | `a4-v1` |
+| **A5** | Quality and Security Counterexample Study | 2026-11-23 | artifacts built — platform submission opens 2026-11-16 | [`doc/assignments/a5/`](doc/assignments/a5/) — frozen protocol, mutation + adversarial results (before/after), bounded-improvement patch, report | `a5-v1` |
 | A5 | Quality and Security Counterexample Study | 2026-11-23 | not started | — | — |
 | A6 | Reliability and Observability Evidence Lab | 2026-12-07 | not started | — | — |
 

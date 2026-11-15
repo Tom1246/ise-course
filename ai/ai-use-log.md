@@ -52,3 +52,16 @@ that they disagree, so the tool must emit a plan **and** a separate grab order �
   period 7). Both failed runs are kept in `evidence/logs/`.
 - The agent also walked into this machine's npm `omit=dev` trap (first build failed); the correct command
   (`npm ci --include=dev`) and the incident are recorded in `doc/pitfalls.md` §1.1.
+
+## A5 (2026-11-15) — what the AI did, and where it was wrong
+
+- The agent designed the study, froze the protocol before running it (`doc/assignments/a5/protocol.md`), wrote
+  the mutation + adversarial harness, and executed everything on a clean `git archive` copy.
+- **It falsified its own A4 claim**: score 0.80 against a frozen 0.90 threshold, with two surviving mutants
+  (an untested non-finite guard; an unasserted caveat sentence). It then made one bounded improvement (two tests,
+  no code change) and re-ran the identical mutants: 0.90.
+- **The improvement was itself defective**: the added caveat test asserts a phrase that appears in a different
+  caveat too, so the M10 mutant still survives. The agent chose to report this as residual risk rather than keep
+  patching, because its own protocol allowed one bounded change.
+- Housekeeping defect caught after committing: three macOS duplicate files (`lib/priority 2.ts`, …) had been
+  swept into the improvement commit; they were removed and the commit amended before publishing (1 file, +26).
