@@ -1,0 +1,264 @@
+diff --git a/lib/priority-mapping.ts b/lib/priority-mapping.ts
+index 4212da8..280488a 100644
+--- a/lib/priority-mapping.ts
++++ b/lib/priority-mapping.ts
+@@ -13,6 +13,18 @@
+  *      registration pressure. It is only publishable when the caller can also supply a capture time —
+  *      which is exactly what A1 concluded after being burned by its own stale snapshot
+  *      (A1 brief :181).
++ *
++ * A6 (reliability) added three things to this file and nothing else:
++ *   - `parseCourseCatalogue(text, source)`: the load step used to be a bare `JSON.parse` inside the page,
++ *     so a truncated file surfaced as "Unterminated string in JSON at position 767163" with no mention
++ *     of which file it was; the loader names the file, the byte offset and the byte length.
++ *   - per-row containment in `planCoursesFromRows`: a row whose capacity/selected/credit is not a usable
++ *     number, or a row that is not an object at all, becomes an `unknown` course **and** is counted in
++ *     `defects`, instead of being silently absorbed or throwing half-way through the plan. The meaning
++ *     of `unknown` is unchanged: still `{kind:'unknown', why:'no-capacity-data'|'no-enrolment-provenance'}`,
++ *     still never a guessed number, and `capacity === 0` is still the sentinel (not a defect).
++ *   - `findDuplicateCodes(rows)`: the code is the key the planner joins on, so a repeated code has to be
++ *     reported rather than silently ranked twice.
+  */
+ import type { Capacity, PlanCourse } from './priority.ts';
+ 
+@@ -52,15 +64,229 @@ export function capacityFromRow(row: RawCourseRow): Capacity {
+   return { kind: 'known', limit, enrolled, asOf };
+ }
+ 
+-/** Build the slice's input from whatever the page holds for the plan. */
+-export function planCoursesFromRows(rows: RawCourseRow[]): PlanCourse[] {
+-  return rows.map((row) => ({
+-    code: row.code ?? '',
+-    name: row.name ?? '',
+-    credit: typeof row.credit === 'number' ? row.credit : 0,
+-    capacity: capacityFromRow(row),
+-    required: row.required === true,
+-    autumnOnly: row.autumnOnly === true,
+-    clashes: row.clashes === true,
+-  }));
++// ------------------------------------------------------------------ A6: structured load failure
++
++/**
++ * Load failure that carries what the operator needs: which file, how many bytes were read, and the byte
++ * where the parser gave up. `toJSON` makes it safe to log as one structured line.
++ */
++export class CatalogueLoadError extends Error {
++  readonly source: string;
++  readonly byteOffset: number;
++  readonly byteLength: number;
++  readonly parserMessage: string;
++
++  constructor(source: string, byteOffset: number, byteLength: number, message: string, parserMessage = '') {
++    super(message);
++    this.name = 'CatalogueLoadError';
++    this.source = source;
++    this.byteOffset = byteOffset;
++    this.byteLength = byteLength;
++    this.parserMessage = parserMessage;
++  }
++
++  toJSON(): { name: string; source: string; byteOffset: number; byteLength: number; parserMessage: string; message: string } {
++    return {
++      name: this.name,
++      source: this.source,
++      byteOffset: this.byteOffset,
++      byteLength: this.byteLength,
++      parserMessage: this.parserMessage,
++      message: this.message,
++    };
++  }
++}
++
++const UTF8 = new TextEncoder();
++
++/** Bytes, not characters: the numbers in the message must match `wc -c` on the file. */
++function byteLengthOf(text: string): number {
++  return UTF8.encode(text).length;
++}
++
++/** Where the parser stopped, if it said. Node puts the offset in the message for most syntax errors. */
++function parserByteOffset(message: string): number | null {
++  const byPosition = /at position (\d+)/i.exec(message);
++  if (byPosition) return Number(byPosition[1]);
++  return null;
++}
++
++/**
++ * Parse the catalogue text. On failure, throw a `CatalogueLoadError` that names the file and the byte
++ * offset, so a truncated download is diagnosable from the log alone — and never returns a partial list
++ * that would make the page look like it simply has fewer courses.
++ */
++export function parseCourseCatalogue(text: string, source = 'courses.json'): RawCourseRow[] {
++  if (typeof text !== 'string') {
++    throw new CatalogueLoadError(source, 0, 0, `${source}: the catalogue must be text, got ${typeof text}`);
++  }
++  const bytes = byteLengthOf(text);
++
++  let parsed: unknown;
++  try {
++    parsed = JSON.parse(text) as unknown;
++  } catch (cause) {
++    const parserMessage = cause instanceof Error ? cause.message : String(cause);
++    const reported = parserByteOffset(parserMessage);
++    const offset = reported ?? bytes;
++    const percent = bytes > 0 ? ((offset / bytes) * 100).toFixed(1) : '0.0';
++    // Two honest cases: the parser stopped somewhere inside the text (it never reaches the end, because
++    // the value it was reading is unterminated), or it stopped at the end of the text.
++    const where =
++      reported !== null && reported < bytes
++        ? `the parser stopped at byte ${offset} (${percent}% of the input) and the input ends at byte ` +
++          `${bytes}: the value being read never terminates, so the file was cut short while it was ` +
++          `written or transferred`
++        : `the parser stopped at byte ${offset} (${percent}% of the input), i.e. at the end of the data: ` +
++          `the final value is incomplete, which is what a file cut short in transit looks like`;
++    throw new CatalogueLoadError(
++      source,
++      offset,
++      bytes,
++      `${source}: could not parse the catalogue JSON — ${bytes} bytes read; ${where}. Parser said: ${parserMessage}`,
++      parserMessage,
++    );
++  }
++
++  if (!Array.isArray(parsed)) {
++    throw new CatalogueLoadError(
++      source,
++      bytes,
++      bytes,
++      `${source}: the catalogue must be a JSON array of course rows, but the top-level value is ` +
++        `${parsed === null ? 'null' : typeof parsed} (${bytes} bytes read)`,
++    );
++  }
++  return parsed as RawCourseRow[];
++}
++
++// ------------------------------------------------------------------ A6: per-row containment
++
++export interface RowDefect {
++  /** position in the array the caller passed in */
++  index: number;
++  /** code as far as it could be read — '' when the row itself is unusable */
++  code: string;
++  /** which field is wrong; 'row' when the row is not an object, 'exception' when mapping threw */
++  field: 'row' | 'code' | 'credit' | 'capacity' | 'selected' | 'exception';
++  /** the offending value, rendered for a log line (never used as a number) */
++  value: string;
++  /** the row was still emitted, as an `unknown` course */
++  contained: true;
++}
++
++/** `planCoursesFromRows` returns the plan plus what it had to contain, so nothing is dropped silently. */
++export type PlanCourses = PlanCourse[] & { defects: RowDefect[] };
++
++function describe(value: unknown): string {
++  if (typeof value === 'number') return Number.isNaN(value) ? 'NaN' : String(value);
++  if (typeof value === 'string') return JSON.stringify(value);
++  if (value === null) return 'null';
++  if (value === undefined) return 'undefined';
++  if (typeof value === 'object') return Array.isArray(value) ? '[array]' : '[object]';
++  return String(value);
++}
++
++function unusableNumber(value: unknown, min: number): boolean {
++  if (value === undefined || value === null) return false;          // absent is normal, not corrupt
++  if (typeof value !== 'number' || !Number.isFinite(value)) return true;
++  return value < min;
++}
++
++function blankCourse(code: string): PlanCourse {
++  return {
++    code,
++    name: '',
++    credit: 0,
++    capacity: { kind: 'unknown', why: 'no-capacity-data' },
++    required: false,
++    autumnOnly: false,
++    clashes: false,
++  };
++}
++
++function toPlanCourse(row: unknown, index: number, defects: RowDefect[]): PlanCourse {
++  if (row === null || typeof row !== 'object' || Array.isArray(row)) {
++    defects.push({ index, code: '', field: 'row', value: describe(row), contained: true });
++    return blankCourse('');
++  }
++
++  const r = row as RawCourseRow;
++  const code = typeof r.code === 'string' ? r.code : '';
++  if (code === '') defects.push({ index, code: '', field: 'code', value: describe(r.code), contained: true });
++  if (unusableNumber(r.credit, 0)) {
++    defects.push({ index, code, field: 'credit', value: describe(r.credit), contained: true });
++  }
++  if (unusableNumber(r.capacity, 0)) {
++    defects.push({ index, code, field: 'capacity', value: describe(r.capacity), contained: true });
++  }
++  // `selected` only matters when there is a limit to compare it with; a negative enrolment count is not
++  // a figure (see A5/M2), and a corrupt one must not be published as "few places left"
++  if (typeof r.capacity === 'number' && Number.isFinite(r.capacity) && r.capacity > 0 && unusableNumber(r.selected, 0)) {
++    defects.push({ index, code, field: 'selected', value: describe(r.selected), contained: true });
++  }
++
++  return {
++    code,
++    name: typeof r.name === 'string' ? r.name : '',
++    credit: typeof r.credit === 'number' && Number.isFinite(r.credit) && r.credit >= 0 ? r.credit : 0,
++    // unchanged rule: the two `unknown` reasons, never a guessed number
++    capacity: capacityFromRow(r),
++    required: r.required === true,
++    autumnOnly: r.autumnOnly === true,
++    clashes: r.clashes === true,
++  };
++}
++
++/**
++ * Build the slice's input from whatever the page holds for the plan.
++ *
++ * One bad row can no longer decide the fate of the whole plan: it is mapped to an `unknown` course and
++ * recorded in `defects`, so the other 39 rows still get an order and the caller has a counter to report.
++ * `capacity === 0` keeps its documented meaning ("not recorded") and is *not* a defect.
++ */
++export function planCoursesFromRows(rows: RawCourseRow[]): PlanCourses {
++  const defects: RowDefect[] = [];
++  const out: PlanCourse[] = [];
++
++  if (!Array.isArray(rows)) {
++    defects.push({ index: -1, code: '', field: 'row', value: describe(rows), contained: true });
++    return Object.assign(out, { defects });
++  }
++
++  for (let i = 0; i < rows.length; i += 1) {
++    try {
++      out.push(toPlanCourse(rows[i], i, defects));
++    } catch (cause) {
++      defects.push({
++        index: i,
++        code: '',
++        field: 'exception',
++        value: cause instanceof Error ? cause.message : String(cause),
++        contained: true,
++      });
++      out.push(blankCourse(''));
++    }
++  }
++  return Object.assign(out, { defects });
++}
++
++// ------------------------------------------------------------------ A6: duplicate codes
++
++/**
++ * Codes that appear more than once, in first-seen order. The code is the key the planner joins on, so a
++ * repeat is a data problem the user has to be told about — ranking it twice would quietly occupy two
++ * registration slots for one course.
++ */
++export function findDuplicateCodes(rows: RawCourseRow[]): { code: string; count: number }[] {
++  if (!Array.isArray(rows)) return [];
++  const seen = new Map<string, number>();
++  for (const row of rows) {
++    const code = row && typeof row === 'object' && typeof row.code === 'string' ? row.code : '';
++    if (code === '') continue;
++    seen.set(code, (seen.get(code) ?? 0) + 1);
++  }
++  const out: { code: string; count: number }[] = [];
++  for (const [code, count] of seen) if (count > 1) out.push({ code, count });
++  return out;
+ }

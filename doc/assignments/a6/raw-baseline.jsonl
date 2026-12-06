@@ -1,0 +1,7 @@
+{"ts":"2026-12-06T16:50:16.262Z","load":"L-A","fault":null,"rows":2077,"plan":40,"p50_ms":0.201,"p95_ms":0.213,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:50:18.450Z","load":"L-B","fault":null,"rows":20770,"plan":40,"p50_ms":3.57,"p95_ms":3.86,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:50:18.606Z","load":"L-A","fault":"F1","rows":2077,"plan":40,"p50_ms":0.247,"p95_ms":0.282,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:50:21.373Z","load":"L-A","fault":"F3","rows":2077,"plan":41,"p50_ms":0.242,"p95_ms":0.27,"unknown":41,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:50:23.621Z","load":"L-B","fault":"F4","rows":20770,"plan":40,"p50_ms":3.607,"p95_ms":4.489,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:50:23.963Z","load":"L-A","fault":null,"rows":2077,"plan":40,"p50_ms":0.272,"p95_ms":0.313,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:50:21.222Z","load":"L-A","fault":"F2","rows":0,"plan":0,"p50_ms":4.335,"p95_ms":4.52,"unknown":0,"dups":0,"errors":["Unterminated string in JSON at position 767163 (line 34071 column 24)"],"exit":1}

@@ -1,0 +1,7 @@
+{"ts":"2026-12-06T16:51:27.005Z","load":"L-A","fault":null,"rows":2077,"plan":40,"p50_ms":0.247,"p95_ms":0.398,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:51:29.152Z","load":"L-B","fault":null,"rows":20770,"plan":40,"p50_ms":3.486,"p95_ms":4.37,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:51:29.312Z","load":"L-A","fault":"F1","rows":2077,"plan":40,"p50_ms":0.243,"p95_ms":0.344,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:51:33.660Z","load":"L-A","fault":"F3","rows":2077,"plan":41,"p50_ms":0.237,"p95_ms":0.261,"unknown":41,"dups":1,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:51:35.877Z","load":"L-B","fault":"F4","rows":20770,"plan":40,"p50_ms":3.595,"p95_ms":4.114,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:51:36.198Z","load":"L-A","fault":null,"rows":2077,"plan":40,"p50_ms":0.229,"p95_ms":0.247,"unknown":40,"dups":0,"errors":[],"exit":0}
+{"ts":"2026-12-06T16:51:33.512Z","load":"L-A","fault":"F2","rows":0,"plan":0,"p50_ms":7.007,"p95_ms":7.53,"unknown":0,"dups":0,"errors":["/Users/tangliwei/Desktop/files/工作/硕士/研1/课程/2026E8001082052_汤力为/_work/A4/work/UCAS-course-planner/public/data/courses.json: could not parse the catalogue JSON — 914883 bytes read; the parser stopped at byte 767163 (83.9% of the input) and the input ends at byte 914883: the value being read never terminates, so the file was cut short while it was written or transferred. Parser said: Unterminated string in JSON at position 767163 (line 34071 column 24)"],"exit":1}

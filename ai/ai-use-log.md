@@ -65,3 +65,8 @@ that they disagree, so the tool must emit a plan **and** a separate grab order �
   patching, because its own protocol allowed one bounded change.
 - Housekeeping defect caught after committing: three macOS duplicate files (`lib/priority 2.ts`, …) had been
   swept into the improvement commit; they were removed and the commit amended before publishing (1 file, +26).
+
+## 2026-12-07 · A6
+- Two subagents were dispatched for the same repo and collided; the second reverted the first's source change. Stopped the second, kept the first's frozen copy, and re-ran the harness myself to confirm the numbers before writing them down.
+- Models used for: harness repair, per-row containment, runbook drafting. Rejected: any claim the harness could not produce a counter for; the first baseline was thrown away because F1/F3 were indistinguishable.
+- Independently verified: re-ran `a6_harness.ts` (numbers match the archived run within noise), re-read `raw-after.jsonl` for F3 dups=1 and F2 exit=1 with a file-naming message.
